@@ -1,0 +1,662 @@
+{
+ "info": {
+  "name": "Ticket Resale",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "base",
+   "value": "http://localhost:8080"
+  },
+  {
+   "key": "run",
+   "value": ""
+  },
+  {
+   "key": "sellerToken",
+   "value": ""
+  },
+  {
+   "key": "buyerToken",
+   "value": ""
+  },
+  {
+   "key": "listingId",
+   "value": ""
+  },
+  {
+   "key": "secondId",
+   "value": ""
+  }
+ ],
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "exec": [
+     "if (pm.info.requestName.startsWith('01')) pm.collectionVariables.set('run', String(Date.now()));"
+    ]
+   }
+  }
+ ],
+ "item": [
+  {
+   "name": "01 Регистрация продавца",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/register",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"seller{{run}}@test.kg\",\n  \"name\": \"Продавец\",\n  \"password\": \"password123\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 201', () => pm.response.to.have.status(201));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "02 Регистрация покупателя",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/register",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"buyer{{run}}@test.kg\",\n  \"name\": \"Покупатель\",\n  \"password\": \"password123\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 201', () => pm.response.to.have.status(201));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "03 Вход продавца",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"seller{{run}}@test.kg\",\n  \"password\": \"password123\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));",
+       "if (pm.response.code === 200) pm.collectionVariables.set('sellerToken', pm.response.json().token);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "04 Вход покупателя",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/auth/login",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"email\": \"buyer{{run}}@test.kg\",\n  \"password\": \"password123\"\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));",
+       "if (pm.response.code === 200) pm.collectionVariables.set('buyerToken', pm.response.json().token);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "05 Цена выше 80% (должна быть ошибка)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/listings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"title\": \"Концерт в филармонии\",\n  \"category\": \"CONCERT\",\n  \"city\": \"Бишкек\",\n  \"venue\": \"Филармония\",\n  \"eventDate\": \"2027-05-20T19:00\",\n  \"description\": \"Партер, ряд 5\",\n  \"originalPrice\": 1000,\n  \"price\": 801\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 400', () => pm.response.to.have.status(400));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "06 Создать объявление",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/listings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"title\": \"Концерт в филармонии\",\n  \"category\": \"CONCERT\",\n  \"city\": \"Бишкек\",\n  \"venue\": \"Филармония\",\n  \"eventDate\": \"2027-05-20T19:00\",\n  \"description\": \"Партер, ряд 5\",\n  \"originalPrice\": 1000,\n  \"price\": 800\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 201', () => pm.response.to.have.status(201));",
+       "if (pm.response.code === 201) pm.collectionVariables.set('listingId', pm.response.json().id);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "07 Загрузить файл билета",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}/file",
+    "body": {
+     "mode": "file",
+     "file": {
+      "src": "test-ticket.pdf"
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "08 Список билетов",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{base}}/api/listings"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "09 Поиск и фильтры",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{base}}/api/listings?q=концерт&category=CONCERT&maxPrice=900"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "10 Один билет",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{base}}/api/listings/{{listingId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "11 Изменить объявление",
+   "request": {
+    "method": "PUT",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"title\": \"Концерт в филармонии\",\n  \"category\": \"CONCERT\",\n  \"city\": \"Бишкек\",\n  \"venue\": \"Филармония\",\n  \"eventDate\": \"2027-05-20T19:00\",\n  \"description\": \"Партер, ряд 5\",\n  \"originalPrice\": 1000,\n  \"price\": 700\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "12 Свой билет купить нельзя",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}/buy"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 400', () => pm.response.to.have.status(400));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "13 Покупка",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{buyerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}/buy"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 201', () => pm.response.to.have.status(201));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "14 Повторная покупка (ошибка)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{buyerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}/buy"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 409', () => pm.response.to.have.status(409));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "15 Мои заказы",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{buyerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/my/orders"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "16 Мои объявления",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/my/listings"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "17 Покупатель скачивает билет",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{buyerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}/file"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "18 Проданное удалить нельзя",
+   "request": {
+    "method": "DELETE",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{listingId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 409', () => pm.response.to.have.status(409));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "19 Второе объявление",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{base}}/api/listings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\n  \"title\": \"Концерт в филармонии\",\n  \"category\": \"CONCERT\",\n  \"city\": \"Бишкек\",\n  \"venue\": \"Филармония\",\n  \"eventDate\": \"2027-05-20T19:00\",\n  \"description\": \"Партер, ряд 5\",\n  \"originalPrice\": 1000,\n  \"price\": 800\n}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 201', () => pm.response.to.have.status(201));",
+       "if (pm.response.code === 201) pm.collectionVariables.set('secondId', pm.response.json().id);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "20 Тот же файл второй раз (ошибка)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{secondId}}/file",
+    "body": {
+     "mode": "file",
+     "file": {
+      "src": "test-ticket.pdf"
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 409', () => pm.response.to.have.status(409));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "21 Удалить объявление",
+   "request": {
+    "method": "DELETE",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/listings/{{secondId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "22 Выход",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/auth/logout"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "23 Без входа нельзя",
+   "request": {
+    "method": "GET",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer {{sellerToken}}"
+     }
+    ],
+    "url": "{{base}}/api/my/listings"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('код 401', () => pm.response.to.have.status(401));"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

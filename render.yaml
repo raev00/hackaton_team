@@ -1,0 +1,10 @@
+# Настройки для Render (Blueprint). Можно не использовать и создать сервис вручную.
+services:
+  - type: web
+    name: tickety
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false
